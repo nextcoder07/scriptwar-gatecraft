@@ -295,7 +295,6 @@ function loadPreset(data, message) {
 }
 
 function clearCircuit() {
-  pauseSimulation();
   recordEdit(() => {
     applyCircuitData({ version: 1, gates: [], wires: [] });
     renderer.clearPreviewWire();
