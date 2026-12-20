@@ -339,8 +339,8 @@ export function getSrLatchPreset() {
     gates: [
       { id: "g_1", type: "TOGGLE", x: 100, y: 140, output: 0, inputs: {}, label: "S" },
       { id: "g_2", type: "TOGGLE", x: 100, y: 380, output: 0, inputs: {}, label: "R" },
-      { id: "g_3", type: "OR",     x: 320, y: 140, output: 0, inputs: { in1: 0, in2: 0 }, label: "OR-R" },
-      { id: "g_4", type: "NOT",    x: 500, y: 140, output: 0, inputs: { in1: 0 },         label: "Q'" },
+      { id: "g_3", type: "OR",     x: 320, y: 140, output: 0, inputs: { in1: 0, in2: 1 }, label: "OR-R" },
+      { id: "g_4", type: "NOT",    x: 500, y: 140, output: 0, inputs: { in1: 1 },         label: "Q'" },
       { id: "g_5", type: "OR",     x: 320, y: 380, output: 0, inputs: { in1: 0, in2: 0 }, label: "OR-S" },
       { id: "g_6", type: "NOT",    x: 500, y: 380, output: 1, inputs: { in1: 0 },         label: "Q" },
       { id: "g_7", type: "LED",    x: 740, y: 140, output: 0, inputs: { in1: 0 },         label: "Q'" },

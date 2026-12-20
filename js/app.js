@@ -237,7 +237,17 @@ function toggleInputGate(gateId) {
   const gate = circuit.gates.get(gateId);
   if (!gate || gate.type !== "TOGGLE") return;
   recordEdit(() => {
-    gate.output = gate.output ? 0 : 1;
+    const nextVal = gate.output ? 0 : 1;
+    gate.output = nextVal;
+    for (const wire of circuit.wires.values()) {
+      if (wire.from === gateId) {
+        wire.value = nextVal;
+        const target = circuit.gates.get(wire.to);
+        if (target && wire.toPin in target.inputs) {
+          target.inputs[wire.toPin] = nextVal;
+        }
+      }
+    }
   });
   refreshView();
   setStatus(`Toggled ${gate.label || gate.id} → ${gate.output}.`);
@@ -309,14 +319,19 @@ function handleBoardPointerDown(event) {
     const { pinRole, gateId, pinName } = target.dataset;
 
     if (pinRole === "output") {
-      uiState.wiringFrom = { gateId, pin: "out" };
+      uiState.wiringFrom = {
+        gateId,
+        pin: "out",
+        startX: event.clientX,
+        startY: event.clientY
+      };
       uiState.selectedGateId = gateId;
       uiState.selectedWireId = null;
       const pt = clientToSvgPoint(dom.board, event.clientX, event.clientY);
       renderer.updatePreviewWire(pt.x, pt.y);
       renderer.renderGates();
       updateInspector();
-      setStatus(`Wiring from ${gateId}.out — click an input pin (Esc to cancel).`);
+      setStatus(`Wiring from ${gateId}.out — click or drag to an input pin (Esc to cancel).`);
       return;
     }
 
@@ -405,6 +420,26 @@ function handleBoardPointerMove(event) {
 }
 
 function handleBoardPointerUp(event) {
+  // Support drag-to-wire: if user pressed on an output pin, dragged, and released on an input pin
+  if (uiState.wiringFrom && !uiState.drag) {
+    const movedDist = Math.hypot(
+      event.clientX - (uiState.wiringFrom.startX ?? event.clientX),
+      event.clientY - (uiState.wiringFrom.startY ?? event.clientY)
+    );
+    if (movedDist > 6) {
+      const hitEl = document.elementFromPoint(event.clientX, event.clientY);
+      if (hitEl && hitEl.dataset && hitEl.dataset.pinRole === "input") {
+        const fromId = uiState.wiringFrom.gateId;
+        const toId = hitEl.dataset.gateId;
+        const toPin = hitEl.dataset.pinName;
+        uiState.wiringFrom = null;
+        renderer.clearPreviewWire();
+        connectWire(fromId, toId, toPin);
+        return;
+      }
+    }
+  }
+
   if (!uiState.drag || uiState.drag.pointerId !== event.pointerId) return;
   const drag = uiState.drag;
   uiState.drag = null;
