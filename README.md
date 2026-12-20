@@ -49,14 +49,14 @@ A compact, dark-mode digital logic workbench built with pure Vanilla HTML5, CSS3
   </thead>
   <tbody>
     <tr>
-      <td><b>Fixed-Grid SVG Workspace</b></td>
+      <td><b>Fixed-Grid SVG Workspace &amp; Zoom</b></td>
       <td><code>CP 1 · 150 PTS</code></td>
-      <td>Place, drag (pointer capture), snap to 20 px grid, and delete <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>XOR</code>, <code>Toggle Input</code>, and <code>LED Output</code> components.</td>
+      <td>Place, drag (pointer capture), snap to 20 px grid, zoom (<code>50%–250%</code> via mouse wheel or <code>+/−/Reset</code>), and delete <code>AND</code>, <code>OR</code>, <code>NOT</code>, <code>XOR</code>, <code>Toggle Input</code>, and <code>LED Output</code> components.</td>
     </tr>
     <tr>
-      <td><b>Two-Click Wiring &amp; Signals</b></td>
+      <td><b>Wiring &amp; Live Signals</b></td>
       <td><code>CP 1 · 150 PTS</code></td>
-      <td>Click output pin → input pin with orthogonal right-angle SVG routing, live preview, validation (no input→input, duplicates, or multi-driver inputs), and clear <code>HIGH (1)</code> / <code>LOW (0)</code> visual indicators.</td>
+      <td>Two-click or drag output pin → input pin with orthogonal right-angle SVG routing, live preview, validation (no input→input, duplicates, or multi-driver inputs), and clear <code>HIGH (1)</code> / <code>LOW (0)</code> visual indicators.</td>
     </tr>
     <tr>
       <td><b>Double-Buffered Tick Engine</b></td>
@@ -76,7 +76,7 @@ A compact, dark-mode digital logic workbench built with pure Vanilla HTML5, CSS3
     <tr>
       <td><b>localStorage Auto-Save &amp; Presets</b></td>
       <td><code>CP 3 · 100 PTS</code></td>
-      <td>Versioned auto-save under <code>gatecraft-circuit-v1</code> plus one-click <b>Load Half Adder</b> and <b>Load SR-Latch</b> presets.</td>
+      <td>Versioned auto-save under <code>gatecraft-circuit-v1</code> plus non-destructive <b>Load Half Adder</b> and <b>Load SR-Latch</b> presets that insert cleanly into your current circuit.</td>
     </tr>
     <tr>
       <td><b>Clock Pulse Component</b></td>
@@ -185,7 +185,7 @@ Then open **`http://127.0.0.1:4177`**.
 <br>
 
 - `node --check` passed on all 7 ES modules under `js/`.
-- All 28 DOM element IDs queried in `js/app.js` verified against `index.html`.
+- All 35 DOM element IDs queried in `js/app.js` verified against `index.html`.
 - Zero `innerHTML`, `document.write`, `eval(`, or external URLs/libraries.
 - Node ES-module simulation test suite passed (`ALL 7 GATECRAFT ES MODULE TESTS PASSED`):
   - Truth tables for `AND`, `OR`, `NOT`, `XOR`.
