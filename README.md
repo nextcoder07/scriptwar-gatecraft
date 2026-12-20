@@ -200,7 +200,7 @@ Then open **`http://127.0.0.1:4177`**.
 
 > *"Open your stepSimulation function and walk me through two ticks of an SR-Latch using your actual variables. What would break in your code if you updated the wire values directly instead of using a second buffer?"*
 
-`stepSimulation()` snapshots every wire into `prevWireValues`, maps input pins into `prevInputByPin`, evaluates every gate into `nextGateOutputs` / `nextGateInputs`, computes `nextWireValues`, and only commits `circuit.gates` and `circuit.wires` in Phase 4 after every gate has been evaluated. If wires were updated directly mid-loop, a gate evaluated later in the `Map` iteration (like `g_5`) would read the **current tick's** output from an earlier gate (like `g_4`) instead of the previous tick's snapshot — breaking synchronous evaluation and making feedback behavior depend on gate insertion order.
+`stepSimulation()` snapshots every wire into `prevWireValues`, maps input pins into `prevInputByPin`, evaluates every gate strictly against that previous-tick snapshot into `nextGateOutputs`, computes `nextWireValues` and `nextInputByPin` from those outputs, and only commits `circuit.gates` and `circuit.wires` in Phase 4 after every gate has been evaluated. Displayed input pins and LEDs therefore always match their newly committed wires (never lagging a tick behind), while calculations remain strictly double-buffered. If wires were updated directly mid-loop, a gate evaluated later in the `Map` iteration (like `g_5`) would read the **current tick's** output from an earlier gate (like `g_4`) instead of the previous tick's snapshot — breaking synchronous evaluation and making feedback behavior depend on gate insertion order.
 
 **Two-Tick Walkthrough (SR-Latch preset, flipping `R` = `1` from initial `Q=1, Q'=0`):**
 
@@ -225,12 +225,14 @@ for (const wire of circuit.wires.values()) {
 }
 
 const nextGateOutputs = new Map();
-const nextGateInputs = new Map();
 // ... evaluate every gate strictly from prevInputByPin ...
 
 const nextWireValues = new Map();
+const nextInputByPin = new Map();
 for (const [wireId, wire] of circuit.wires) {
-  nextWireValues.set(wireId, nextGateOutputs.get(wire.from) ?? 0);
+  const nextVal = nextGateOutputs.get(wire.from) ?? 0;
+  nextWireValues.set(wireId, nextVal);
+  nextInputByPin.set(`${wire.to}:${wire.toPin}`, nextVal);
 }
 // Commit only after all gates and wires have been computed
 ```

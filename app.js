@@ -26,6 +26,9 @@ const STORAGE_KEY = "gatecraft-circuit-v1";
 const SCHEMA_VERSION = 1;
 const MAX_HISTORY = 30;
 const MAX_TIMING_TICKS = 48;
+const MAX_IMPORT_GATES = 250;
+const MAX_IMPORT_WIRES = 1000;
+const VALID_CLOCK_PERIODS = [2, 4, 6, 8];
 
 const circuit = {
   gates: new Map(),
@@ -772,6 +775,11 @@ function updateInspector() {
 // ---------------------------------------------------------------------------
 
 function clientToSvgPoint(clientX, clientY) {
+  const ctm = dom.board.getScreenCTM && dom.board.getScreenCTM();
+  if (ctm && typeof DOMPoint === "function") {
+    const local = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+    return { x: local.x, y: local.y };
+  }
   const rect = dom.board.getBoundingClientRect();
   return {
     x: ((clientX - rect.left) / rect.width) * BOARD_WIDTH,
@@ -975,19 +983,15 @@ function stepSimulation() {
 
   // PHASE 2 — Evaluate EVERY gate using ONLY previous-tick wire values
   const nextGateOutputs = new Map();
-  const nextGateInputs = new Map();
 
   for (const gate of circuit.gates.values()) {
     const def = GATE_DEFS[gate.type];
-    const inputsObj = {};
     const inputValues = [];
 
     for (const pin of def.inputPins) {
       const val = prevInputByPin.get(`${gate.id}:${pin}`) ?? 0;
-      inputsObj[pin] = val;
       inputValues.push(val);
     }
-    nextGateInputs.set(gate.id, inputsObj);
 
     if (gate.type === "TOGGLE") {
       // Manual input holds its user-selected state
@@ -1007,15 +1011,24 @@ function stepSimulation() {
 
   // PHASE 3 — Compute next wire values from the newly calculated source outputs
   const nextWireValues = new Map();
+  const nextInputByPin = new Map();
   for (const [wireId, wire] of circuit.wires) {
     const nextVal = nextGateOutputs.get(wire.from) ?? 0;
     nextWireValues.set(wireId, nextVal);
+    nextInputByPin.set(`${wire.to}:${wire.toPin}`, nextVal);
   }
 
-  // PHASE 4 — Commit atomically after ALL evaluations are complete
+  // PHASE 4 — Commit atomically after ALL evaluations are complete.
+  // Displayed input pins and LEDs reflect the newly committed wire values so
+  // pins/LEDs never lag one tick behind their connected wires.
   for (const gate of circuit.gates.values()) {
-    gate.inputs = nextGateInputs.get(gate.id) || {};
-    if (GATE_DEFS[gate.type].hasOutput) {
+    const def = GATE_DEFS[gate.type];
+    const committedInputs = {};
+    for (const pin of def.inputPins) {
+      committedInputs[pin] = nextInputByPin.get(`${gate.id}:${pin}`) ?? 0;
+    }
+    gate.inputs = committedInputs;
+    if (def.hasOutput) {
       gate.output = nextGateOutputs.get(gate.id) ?? 0;
     }
   }
@@ -1198,6 +1211,12 @@ function validateCircuitData(data) {
   if (!Array.isArray(data.gates) || !Array.isArray(data.wires)) {
     return { ok: false, error: "JSON must contain 'gates' and 'wires' arrays." };
   }
+  if (data.gates.length > MAX_IMPORT_GATES) {
+    return { ok: false, error: `Too many gates (max ${MAX_IMPORT_GATES}).` };
+  }
+  if (data.wires.length > MAX_IMPORT_WIRES) {
+    return { ok: false, error: `Too many wires (max ${MAX_IMPORT_WIRES}).` };
+  }
 
   const seenGateIds = new Map();
   for (const g of data.gates) {
@@ -1206,6 +1225,26 @@ function validateCircuitData(data) {
     if (seenGateIds.has(g.id)) return { ok: false, error: `Duplicate gate ID: ${g.id}.` };
     if (!VALID_GATE_TYPES.includes(g.type)) return { ok: false, error: `Unsupported gate type: ${String(g.type)}.` };
     if (!Number.isFinite(g.x) || !Number.isFinite(g.y)) return { ok: false, error: `Invalid coordinates on ${g.id}.` };
+    const def = GATE_DEFS[g.type];
+    if (g.x < 0 || g.x > BOARD_WIDTH - def.width || g.y < 0 || g.y > BOARD_HEIGHT - def.height) {
+      return { ok: false, error: `Coordinates out of bounds on ${g.id}.` };
+    }
+    if (g.output !== undefined && g.output !== 0 && g.output !== 1) {
+      return { ok: false, error: `Invalid output value on ${g.id} (expected 0 or 1).` };
+    }
+    if (g.inputs !== undefined) {
+      if (!g.inputs || typeof g.inputs !== "object" || Array.isArray(g.inputs)) {
+        return { ok: false, error: `Invalid inputs object on ${g.id}.` };
+      }
+      for (const [pin, val] of Object.entries(g.inputs)) {
+        if (!def.inputPins.includes(pin) || (val !== 0 && val !== 1)) {
+          return { ok: false, error: `Invalid input '${pin}' value on ${g.id}.` };
+        }
+      }
+    }
+    if (g.type === "CLOCK" && g.period !== undefined && !VALID_CLOCK_PERIODS.includes(g.period)) {
+      return { ok: false, error: `Invalid clock period on ${g.id} (expected 2, 4, 6, or 8).` };
+    }
     seenGateIds.set(g.id, g.type);
   }
 
@@ -1235,6 +1274,9 @@ function validateCircuitData(data) {
     const inputKey = `${w.to}:${w.toPin}`;
     if (drivenInputs.has(inputKey)) {
       return { ok: false, error: `Multiple wires drive ${inputKey}.` };
+    }
+    if (w.value !== undefined && w.value !== 0 && w.value !== 1) {
+      return { ok: false, error: `Invalid wire value on ${w.id} (expected 0 or 1).` };
     }
     seenWireIds.add(w.id);
     seenEdges.add(edgeKey);
@@ -1269,6 +1311,9 @@ function loadFromLocalStorage(silent = false) {
       return false;
     }
     applyCircuitData(parsed);
+    history.undoStack = [];
+    history.redoStack = [];
+    updateUndoRedoButtons();
     renderCircuit();
     updateInspector();
     if (!silent) setStatus("Circuit loaded from localStorage.", "ok");
