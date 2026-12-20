@@ -314,6 +314,44 @@ export function removeGateRecord(gateId) {
   return { removed: true, removedWires, cancelledWiring };
 }
 
+/**
+ * Inserts a cross-coupled 2-NOR (OR + NOT) SR-Latch block directly into the
+ * current circuit using fresh non-colliding IDs. Leaves S (OR-R.in1) and R
+ * (OR-S.in2) open so users can wire existing gates, toggles, or clocks to it.
+ */
+export function insertSrLatchBlock() {
+  const offsetIndex = circuit.gates.size % 5;
+  const baseX = Math.min(BOARD_WIDTH - 300, 120 + offsetIndex * 40);
+  const baseY = Math.min(BOARD_HEIGHT - 200, 80 + offsetIndex * 40);
+
+  const orR = addGate("OR", baseX, baseY, { label: "OR-R" });
+  const notQp = addGate("NOT", baseX + 160, baseY, { label: "Q'" });
+  const orS = addGate("OR", baseX, baseY + 120, { label: "OR-S" });
+  const notQ = addGate("NOT", baseX + 160, baseY + 120, { label: "Q" });
+
+  // Initial stable state: Q=1, Q'=0
+  orR.inputs.in2 = 1;
+  orR.output = 1;
+  notQp.inputs.in1 = 1;
+  notQp.output = 0;
+  notQ.output = 1;
+
+  const wFb1 = createWireRecord(notQ.id, orR.id, "in2");
+  const wNor1 = createWireRecord(orR.id, notQp.id, "in1");
+  const wFb2 = createWireRecord(notQp.id, orS.id, "in1");
+  const wNor2 = createWireRecord(orS.id, notQ.id, "in1");
+
+  wFb1.value = 1;
+  wNor1.value = 1;
+  wFb2.value = 0;
+  wNor2.value = 0;
+
+  uiState.selectedGateId = notQ.id;
+  uiState.selectedWireId = null;
+
+  return { orR, notQp, orS, notQ };
+}
+
 export function getHalfAdderPreset() {
   return {
     version: SCHEMA_VERSION,

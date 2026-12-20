@@ -12,6 +12,7 @@ import {
   removeWireRecord,
   removeGateRecord,
   applyCircuitData,
+  insertSrLatchBlock,
   getHalfAdderPreset,
   getSrLatchPreset
 } from "./circuit.js";
@@ -48,6 +49,7 @@ const dom = {
   importFile: document.getElementById("import-file"),
   btnPresetHalfAdder: document.getElementById("btn-preset-half-adder"),
   btnPresetSrLatch: document.getElementById("btn-preset-sr-latch"),
+  btnAddSrLatch: document.getElementById("btn-add-sr-latch"),
   btnDeleteSelected: document.getElementById("btn-delete-selected"),
   inspectorInfo: document.getElementById("inspector-info"),
   clockPeriodRow: document.getElementById("clock-period-row"),
@@ -542,6 +544,17 @@ function init() {
       addGateFromPalette(btn.dataset.addType);
       closePaletteDrawer();
     });
+  });
+
+  dom.btnAddSrLatch.addEventListener("click", () => {
+    recordEdit(() => {
+      insertSrLatchBlock();
+      uiState.wiringFrom = null;
+      renderer.clearPreviewWire();
+    });
+    refreshView();
+    closePaletteDrawer();
+    setStatus("Inserted SR-Latch block (wire inputs to OR-R top / OR-S bottom).", "ok");
   });
 
   dom.btnZoomIn.addEventListener("click", () => applyZoom(uiState.zoom + ZOOM_BUTTON_STEP));
