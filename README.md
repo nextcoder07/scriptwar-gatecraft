@@ -22,10 +22,15 @@ A compact, dark-mode digital logic workbench built with pure Vanilla HTML5, CSS3
 
 **[Overview](#overview)** &nbsp;·&nbsp;
 **[Features](#features)** &nbsp;·&nbsp;
+**[Screenshots](#screenshots)** &nbsp;·&nbsp;
 **[Double-Buffered Engine](#double-buffered-tick-engine)** &nbsp;·&nbsp;
 **[JSON Schema](#json-schema)** &nbsp;·&nbsp;
 **[Run Locally](#run-locally)** &nbsp;·&nbsp;
 **[Technical Q&A](#technical-qa)**
+
+<br>
+
+<img src="./assets/screenshots/01-half-adder.png" alt="GateCraft Half Adder with A=1, B=0 lighting SUM LED and live square-wave Timing Diagram" width="900">
 
 </div>
 
@@ -91,9 +96,36 @@ A compact, dark-mode digital logic workbench built with pure Vanilla HTML5, CSS3
     <tr>
       <td><b>Live Timing Diagram</b></td>
       <td><code>OPTIONAL</code></td>
-      <td>DPR-aware HTML5 Canvas plotting up to 48 ticks of real square-wave signal history (Clock, selected gate, LEDs).</td>
+      <td>DPR-aware scrollable HTML5 Canvas plotting up to 5 recent distinct signals (48 ticks of real square-wave history, newest selected on top).</td>
     </tr>
   </tbody>
+</table>
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/01-half-adder.png" alt="Half Adder preset with A=1, B=0 lighting SUM LED and live Timing Diagram" width="100%">
+      <br><sub><b>1. Half Adder Preset</b> — <code>A=1, B=0</code> lights <code>SUM=1</code> green with live Timing Diagram</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/02-clock-and-wiring.png" alt="Clock Pulse driving LED with dashed orange live wire preview" width="100%">
+      <br><sub><b>2. Clock Pulse &amp; Live Wiring Preview</b> — <code>CLK (P=4)</code> square wave + dashed orange preview wire</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/03-json-export.png" alt="JSON circuit export with XOR gate driven by Clock and Toggle" width="100%">
+      <br><sub><b>3. JSON Export &amp; Multi-Signal Trace</b> — Exported <code>gatecraft-circuit.json</code> with live <code>CLK/XOR/LED</code> waves</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/04-zoom-and-paused.png" alt="Workspace zoomed out to 56% showing dashed board boundary and PAUSED simulation" width="100%">
+      <br><sub><b>4. Workspace Zoom (56%) &amp; Pause</b> — <code>viewBox</code> zoom controls with <code>TICK 492 · PAUSED</code></sub>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -158,7 +190,7 @@ scriptwar-gatecraft/
 │   ├── storage.js      # Strict JSON import/export validation & localStorage autosave
 │   └── timing.js       # DPR-aware Canvas live square-wave timing diagram
 ├── assets/
-│   └── screenshots/    # Screenshots placeholder
+│   └── screenshots/    # Application screenshots (Half Adder, Clock + preview wire, JSON export, Zoom + Pause)
 ├── README.md
 └── .gitignore
 ```
