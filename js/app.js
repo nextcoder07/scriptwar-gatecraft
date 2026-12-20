@@ -599,6 +599,7 @@ function init() {
   updateUndoRedoButtons();
   updateSimControlsUi();
   refreshView();
+  startSimulation();
 }
 
 init();
