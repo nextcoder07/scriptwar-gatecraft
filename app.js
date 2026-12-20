@@ -412,15 +412,20 @@ function addWire(fromGateId, toGateId, toPin) {
   let created = null;
   recordEdit(() => {
     const source = circuit.gates.get(fromGateId);
+    const target = circuit.gates.get(toGateId);
+    const val = source.output ? 1 : 0;
     created = {
       id: generateWireId(),
       from: fromGateId,
       fromPin: "out",
       to: toGateId,
       toPin,
-      value: source.output ? 1 : 0
+      value: val
     };
     circuit.wires.set(created.id, created);
+    if (target) {
+      target.inputs[toPin] = val;
+    }
     uiState.selectedWireId = created.id;
     uiState.selectedGateId = null;
   });
@@ -436,6 +441,13 @@ function addWire(fromGateId, toGateId, toPin) {
 function deleteWire(wireId) {
   if (!circuit.wires.has(wireId)) return;
   recordEdit(() => {
+    const wire = circuit.wires.get(wireId);
+    if (wire) {
+      const target = circuit.gates.get(wire.to);
+      if (target && wire.toPin in target.inputs) {
+        target.inputs[wire.toPin] = 0;
+      }
+    }
     circuit.wires.delete(wireId);
     if (uiState.selectedWireId === wireId) {
       uiState.selectedWireId = null;
@@ -454,6 +466,12 @@ function deleteGate(gateId) {
     circuit.gates.delete(gateId);
     for (const [wireId, wire] of circuit.wires) {
       if (wire.from === gateId || wire.to === gateId) {
+        if (wire.from === gateId) {
+          const target = circuit.gates.get(wire.to);
+          if (target && wire.toPin in target.inputs) {
+            target.inputs[wire.toPin] = 0;
+          }
+        }
         circuit.wires.delete(wireId);
         removedWires += 1;
         if (uiState.selectedWireId === wireId) {

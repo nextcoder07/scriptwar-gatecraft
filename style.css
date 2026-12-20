@@ -394,10 +394,15 @@ select:focus-visible {
   stroke-width: 2;
 }
 
+.gate-group.type-LED.is-high .gate-body {
+  fill: rgba(34, 197, 94, 0.14);
+  stroke: var(--high-bright);
+}
+
 .gate-group.type-LED.is-high .led-bulb {
-  fill: var(--high);
-  stroke: #bbf7d0;
-  filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
+  fill: #4ade80;
+  stroke: #dcfce7;
+  filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.95)) drop-shadow(0 0 14px rgba(34, 197, 94, 0.7));
 }
 
 .gate-group.type-CLOCK.is-high .gate-body {
@@ -476,6 +481,7 @@ select:focus-visible {
 
 .wire-line.is-high {
   stroke: var(--high-bright);
+  filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.6));
 }
 
 .wire-line.is-selected {
