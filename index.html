@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateCraft (Lite) — Digital Logic Simulator</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="ide-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">0|1</span>
+        <div>
+          <h1 class="brand-title">GateCraft <span class="brand-lite">LITE</span></h1>
+          <p class="brand-sub">Digital Logic Simulator</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-new" type="button" class="btn">New Circuit</button>
+        <button id="btn-undo" type="button" class="btn" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button id="btn-redo" type="button" class="btn" disabled title="Redo (Ctrl+Y)">Redo</button>
+        <span class="divider" aria-hidden="true"></span>
+        <button id="btn-save" type="button" class="btn">Save</button>
+        <button id="btn-load" type="button" class="btn">Load</button>
+        <button id="btn-export" type="button" class="btn">Export JSON</button>
+        <button id="btn-import" type="button" class="btn">Import JSON</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <!-- Main Workbench -->
+    <div class="workbench">
+      <!-- Left Component Palette -->
+      <aside class="palette" aria-label="Component palette">
+        <div class="panel-heading">Components</div>
+        <div class="palette-list">
+          <button type="button" class="palette-btn" data-add-type="AND">
+            <span class="p-symbol">&amp;</span>
+            <span class="p-meta"><strong>AND</strong><small>2 in · 1 out</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="OR">
+            <span class="p-symbol">&ge;1</span>
+            <span class="p-meta"><strong>OR</strong><small>2 in · 1 out</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="NOT">
+            <span class="p-symbol">!</span>
+            <span class="p-meta"><strong>NOT</strong><small>1 in · 1 out</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="XOR">
+            <span class="p-symbol">=1</span>
+            <span class="p-meta"><strong>XOR</strong><small>2 in · 1 out</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="TOGGLE">
+            <span class="p-symbol">0/1</span>
+            <span class="p-meta"><strong>Toggle Input</strong><small>Manual source</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="LED">
+            <span class="p-symbol">LED</span>
+            <span class="p-meta"><strong>LED Output</strong><small>1 in indicator</small></span>
+          </button>
+          <button type="button" class="palette-btn" data-add-type="CLOCK">
+            <span class="p-symbol">CLK</span>
+            <span class="p-meta"><strong>Clock Pulse</strong><small>Tick oscillator</small></span>
+          </button>
+        </div>
+
+        <div class="panel-heading">Presets</div>
+        <div class="preset-list">
+          <button id="btn-preset-half-adder" type="button" class="btn btn-preset">Load Half Adder</button>
+          <button id="btn-preset-sr-latch" type="button" class="btn btn-preset">Load SR-Latch</button>
+        </div>
+
+        <div class="panel-heading">Selected</div>
+        <div class="inspector" id="inspector">
+          <div id="inspector-info" class="inspector-info">Nothing selected.</div>
+          <label id="clock-period-row" class="clock-row" hidden>
+            <span>Clock Period</span>
+            <select id="clock-period-select">
+              <option value="2">2 ticks</option>
+              <option value="4" selected>4 ticks</option>
+              <option value="6">6 ticks</option>
+              <option value="8">8 ticks</option>
+            </select>
+          </label>
+          <button id="btn-delete-selected" type="button" class="btn btn-danger" disabled>
+            Delete Selected
+          </button>
+        </div>
+
+        <div class="help-box">
+          <div>Click output pin → input pin to wire.</div>
+          <div>Click wire or gate + <code>Del</code> to remove.</div>
+          <div>Click Toggle body to flip <code>0</code> / <code>1</code>.</div>
+        </div>
+      </aside>
+
+      <!-- Central Fixed-Grid SVG Workspace -->
+      <main class="workspace-area" aria-label="Circuit board workspace">
+        <div class="board-wrap">
+          <svg
+            id="board"
+            class="board-svg"
+            viewBox="0 0 1000 600"
+            width="1000"
+            height="600"
+            role="application"
+            aria-label="Fixed-grid digital logic circuit board"
+          >
+            <defs>
+              <pattern id="grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e2532" stroke-width="1" />
+              </pattern>
+              <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
+                <rect width="100" height="100" fill="url(#grid-small)" />
+                <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#283244" stroke-width="1.2" />
+              </pattern>
+            </defs>
+
+            <rect id="board-bg" x="0" y="0" width="1000" height="600" fill="url(#grid-major)" />
+            <g id="wires-layer"></g>
+            <g id="preview-layer"></g>
+            <g id="gates-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Compact Optional Timing Diagram -->
+        <section class="timing-panel" aria-label="Live square-wave timing diagram">
+          <div class="timing-header">
+            <span class="timing-title">Timing Diagram (Last 48 Ticks)</span>
+            <span id="timing-legend" class="timing-legend">No tracked signals yet</span>
+          </div>
+          <canvas id="timing-canvas" class="timing-canvas" width="900" height="72"></canvas>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Simulation Toolbar -->
+    <footer class="sim-bar">
+      <div class="sim-controls">
+        <button id="btn-play" type="button" class="btn btn-play">Play</button>
+        <button id="btn-pause" type="button" class="btn" disabled>Pause</button>
+        <button id="btn-step" type="button" class="btn">Single-Step</button>
+        <label class="speed-control" for="tick-speed">
+          <span>Speed</span>
+          <input id="tick-speed" type="range" min="1" max="20" step="1" value="4">
+          <output id="tick-speed-label">4 Hz</output>
+        </label>
+        <div class="tick-readout">
+          <span>TICK</span>
+          <output id="tick-counter">0</output>
+        </div>
+        <span id="sim-status" class="sim-status is-paused">PAUSED</span>
+      </div>
+
+      <output id="status-msg" class="status-msg" role="status" aria-live="polite">
+        Ready. Place components or load a preset.
+      </output>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
