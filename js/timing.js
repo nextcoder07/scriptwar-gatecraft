@@ -6,35 +6,35 @@
 import { circuit, uiState } from "./circuit.js";
 
 export const MAX_TIMING_TICKS = 48;
-const CHANNEL_COLORS = ["#38bdf8", "#4ade80", "#f59e0b"];
+const ROW_HEIGHT_PX = 22;
+const CHANNEL_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#a78bfa", "#f472b6", "#2dd4bf"];
 
 export function createTimingDiagram(canvasEl, legendEl) {
   const history = new Map(); // Map<gateId, number[]>
 
   function getTrackedChannels() {
     const picked = [];
+    const add = (gate) => {
+      if (!gate || picked.some((c) => c.id === gate.id)) return;
+      picked.push({
+        id: gate.id,
+        label: gate.label ? `${gate.label}(${gate.id})` : `${gate.type}(${gate.id})`,
+        color: CHANNEL_COLORS[picked.length % CHANNEL_COLORS.length]
+      });
+    };
 
+    // Priority order at top: CLOCK -> Selected -> LEDs -> all remaining gates
     for (const gate of circuit.gates.values()) {
-      if (gate.type === "CLOCK") {
-        picked.push({ id: gate.id, label: gate.label || gate.id, color: CHANNEL_COLORS[picked.length] });
-        break;
-      }
+      if (gate.type === "CLOCK") add(gate);
     }
-
-    if (
-      uiState.selectedGateId &&
-      circuit.gates.has(uiState.selectedGateId) &&
-      !picked.some((c) => c.id === uiState.selectedGateId)
-    ) {
-      const g = circuit.gates.get(uiState.selectedGateId);
-      picked.push({ id: g.id, label: g.label || g.id, color: CHANNEL_COLORS[picked.length] });
+    if (uiState.selectedGateId && circuit.gates.has(uiState.selectedGateId)) {
+      add(circuit.gates.get(uiState.selectedGateId));
     }
-
     for (const gate of circuit.gates.values()) {
-      if (picked.length >= 3) break;
-      if (gate.type === "LED" && !picked.some((c) => c.id === gate.id)) {
-        picked.push({ id: gate.id, label: gate.label || gate.id, color: CHANNEL_COLORS[picked.length] });
-      }
+      if (gate.type === "LED") add(gate);
+    }
+    for (const gate of circuit.gates.values()) {
+      add(gate);
     }
 
     return picked;
@@ -68,10 +68,12 @@ export function createTimingDiagram(canvasEl, legendEl) {
       if (!canvasEl || !canvasEl.getContext) return;
       const ctx = canvasEl.getContext("2d");
 
+      const channels = getTrackedChannels();
       const cssWidth = Math.max(200, Math.round(canvasEl.clientWidth || 900));
-      const cssHeight = Math.max(48, Math.round(canvasEl.clientHeight || 68));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssHeight = Math.max(48, channels.length * ROW_HEIGHT_PX);
+      canvasEl.style.height = `${cssHeight}px`;
 
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvasEl.width !== Math.round(cssWidth * dpr) || canvasEl.height !== Math.round(cssHeight * dpr)) {
         canvasEl.width = Math.round(cssWidth * dpr);
         canvasEl.height = Math.round(cssHeight * dpr);
@@ -79,15 +81,14 @@ export function createTimingDiagram(canvasEl, legendEl) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssWidth, cssHeight);
 
-      const channels = getTrackedChannels();
       if (channels.length === 0) {
-        legendEl.textContent = "Add a Clock, LED, or select a gate to trace signals";
+        legendEl.textContent = "Place components to trace all signal waveforms";
         return;
       }
 
-      legendEl.textContent = channels.map((c) => c.label).join(" · ");
+      legendEl.textContent = `${channels.length} signal(s) traced (scroll to view all)`;
 
-      const labelPad = 56;
+      const labelPad = 82;
       const plotW = Math.max(40, cssWidth - labelPad - 10);
       const rowH = cssHeight / channels.length;
       const stepX = plotW / (MAX_TIMING_TICKS - 1);
@@ -100,7 +101,7 @@ export function createTimingDiagram(canvasEl, legendEl) {
         ctx.fillStyle = ch.color;
         ctx.font = "10px ui-monospace, monospace";
         ctx.textBaseline = "middle";
-        ctx.fillText(ch.label.slice(0, 8), 8, (topY + botY) / 2);
+        ctx.fillText(ch.label.slice(0, 11), 8, (topY + botY) / 2);
 
         ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
         ctx.lineWidth = 1;
