@@ -314,6 +314,43 @@ export function removeGateRecord(gateId) {
   return { removed: true, removedWires, cancelledWiring };
 }
 
+export function insertCircuitBlock(templateData) {
+  const hasExisting = circuit.gates.size > 0;
+  const shiftX = hasExisting ? ((circuit.gates.size % 4) * 20 + 40) : 0;
+  const shiftY = hasExisting ? ((circuit.gates.size % 3) * 20 + 20) : 0;
+
+  const idMap = new Map();
+  for (const g of templateData.gates) {
+    const created = addGate(g.type, g.x + shiftX, g.y + shiftY, {
+      label: g.label,
+      period: g.period
+    });
+    if (!created) continue;
+    created.output = GATE_DEFS[created.type].hasOutput ? (g.output ? 1 : 0) : 0;
+    if (g.inputs) {
+      for (const pin of GATE_DEFS[created.type].inputPins) {
+        created.inputs[pin] = g.inputs[pin] ? 1 : 0;
+      }
+    }
+    idMap.set(g.id, created.id);
+  }
+
+  for (const w of templateData.wires) {
+    const fromId = idMap.get(w.from);
+    const toId = idMap.get(w.to);
+    if (!fromId || !toId) continue;
+    const wire = createWireRecord(fromId, toId, w.toPin);
+    wire.value = w.value ? 1 : 0;
+    const target = circuit.gates.get(toId);
+    if (target && w.toPin in target.inputs) {
+      target.inputs[w.toPin] = wire.value;
+    }
+  }
+
+  uiState.selectedGateId = null;
+  uiState.selectedWireId = null;
+}
+
 /**
  * Inserts a cross-coupled 2-NOR (OR + NOT) SR-Latch block directly into the
  * current circuit using fresh non-colliding IDs. Leaves S (OR-R.in1) and R

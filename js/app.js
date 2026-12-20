@@ -12,6 +12,7 @@ import {
   removeWireRecord,
   removeGateRecord,
   applyCircuitData,
+  insertCircuitBlock,
   insertSrLatchBlock,
   getHalfAdderPreset
 } from "./circuit.js";
@@ -286,12 +287,9 @@ function performRedo() {
 
 function loadPreset(data, message) {
   recordEdit(() => {
-    applyCircuitData(data);
+    insertCircuitBlock(data);
     renderer.clearPreviewWire();
-    timing.clear();
   });
-  uiState.simTick = 0;
-  dom.tickCounter.textContent = "0";
   refreshView();
   setStatus(message, "ok");
 }
