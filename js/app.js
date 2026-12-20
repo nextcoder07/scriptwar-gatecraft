@@ -13,8 +13,7 @@ import {
   removeGateRecord,
   applyCircuitData,
   insertSrLatchBlock,
-  getHalfAdderPreset,
-  getSrLatchPreset
+  getHalfAdderPreset
 } from "./circuit.js";
 import { stepSimulation } from "./simulation.js";
 import { createRenderer, clientToSvgPoint } from "./renderer.js";
@@ -48,7 +47,6 @@ const dom = {
   btnImport: document.getElementById("btn-import"),
   importFile: document.getElementById("import-file"),
   btnPresetHalfAdder: document.getElementById("btn-preset-half-adder"),
-  btnPresetSrLatch: document.getElementById("btn-preset-sr-latch"),
   btnAddSrLatch: document.getElementById("btn-add-sr-latch"),
   btnDeleteSelected: document.getElementById("btn-delete-selected"),
   inspectorInfo: document.getElementById("inspector-info"),
@@ -625,10 +623,6 @@ function init() {
 
   dom.btnPresetHalfAdder.addEventListener("click", () => {
     loadPreset(getHalfAdderPreset(), "Loaded Half Adder preset. Click A / B and press Play or Single-Step.");
-    closePaletteDrawer();
-  });
-  dom.btnPresetSrLatch.addEventListener("click", () => {
-    loadPreset(getSrLatchPreset(), "Loaded SR-Latch preset (feedback-safe NOR pairs). Press Play or Single-Step!");
     closePaletteDrawer();
   });
 
