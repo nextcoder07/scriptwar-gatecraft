@@ -100,6 +100,7 @@ function recordEdit(mutateFn) {
 
 function updateInspector() {
   if (uiState.selectedGateId && circuit.gates.has(uiState.selectedGateId)) {
+    timing.trackSelection(uiState.selectedGateId);
     const g = circuit.gates.get(uiState.selectedGateId);
     const val = g.type === "LED" ? g.inputs.in1 : g.output;
     dom.inspectorInfo.textContent = `${g.type} (${g.id}) · (${g.x}, ${g.y}) · State: ${val}`;
@@ -372,6 +373,7 @@ function handleBoardPointerDown(event) {
     uiState.selectedWireId = null;
     renderer.renderCircuit();
     updateInspector();
+    timing.draw();
 
     const pt = clientToSvgPoint(dom.board, event.clientX, event.clientY);
     uiState.drag = {

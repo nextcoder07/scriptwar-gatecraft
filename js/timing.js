@@ -6,16 +6,18 @@
 import { circuit, uiState } from "./circuit.js";
 
 export const MAX_TIMING_TICKS = 48;
+const MAX_TIMING_CHANNELS = 5;
 const ROW_HEIGHT_PX = 22;
-const CHANNEL_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#a78bfa", "#f472b6", "#2dd4bf"];
+const CHANNEL_COLORS = ["#38bdf8", "#4ade80", "#f59e0b", "#a78bfa", "#f472b6"];
 
 export function createTimingDiagram(canvasEl, legendEl) {
   const history = new Map(); // Map<gateId, number[]>
+  const recentSelectedIds = []; // Most recently selected distinct gates (newest first)
 
   function getTrackedChannels() {
     const picked = [];
     const add = (gate) => {
-      if (!gate || picked.some((c) => c.id === gate.id)) return;
+      if (!gate || picked.length >= MAX_TIMING_CHANNELS || picked.some((c) => c.id === gate.id)) return;
       picked.push({
         id: gate.id,
         label: gate.label ? `${gate.label}(${gate.id})` : `${gate.type}(${gate.id})`,
@@ -23,12 +25,13 @@ export function createTimingDiagram(canvasEl, legendEl) {
       });
     };
 
-    // Priority order at top: CLOCK -> Selected -> LEDs -> all remaining gates
+    // 1. Most recently selected distinct gates on top
+    for (const id of recentSelectedIds) {
+      if (circuit.gates.has(id)) add(circuit.gates.get(id));
+    }
+    // 2. Fill remaining slots (up to 5) with CLOCK, LEDs, and other gates
     for (const gate of circuit.gates.values()) {
       if (gate.type === "CLOCK") add(gate);
-    }
-    if (uiState.selectedGateId && circuit.gates.has(uiState.selectedGateId)) {
-      add(circuit.gates.get(uiState.selectedGateId));
     }
     for (const gate of circuit.gates.values()) {
       if (gate.type === "LED") add(gate);
@@ -41,6 +44,17 @@ export function createTimingDiagram(canvasEl, legendEl) {
   }
 
   return {
+    trackSelection(gateId) {
+      if (!gateId || !circuit.gates.has(gateId)) return;
+      const idx = recentSelectedIds.indexOf(gateId);
+      if (idx === 0) return;
+      if (idx !== -1) recentSelectedIds.splice(idx, 1);
+      recentSelectedIds.unshift(gateId);
+      if (recentSelectedIds.length > MAX_TIMING_CHANNELS) {
+        recentSelectedIds.length = MAX_TIMING_CHANNELS;
+      }
+    },
+
     recordSample() {
       for (const gate of circuit.gates.values()) {
         const val = gate.type === "LED" ? (gate.inputs.in1 ? 1 : 0) : (gate.output ? 1 : 0);
@@ -58,10 +72,13 @@ export function createTimingDiagram(canvasEl, legendEl) {
 
     deleteGate(gateId) {
       history.delete(gateId);
+      const idx = recentSelectedIds.indexOf(gateId);
+      if (idx !== -1) recentSelectedIds.splice(idx, 1);
     },
 
     clear() {
       history.clear();
+      recentSelectedIds.length = 0;
     },
 
     draw() {
@@ -86,7 +103,7 @@ export function createTimingDiagram(canvasEl, legendEl) {
         return;
       }
 
-      legendEl.textContent = `${channels.length} signal(s) traced (scroll to view all)`;
+      legendEl.textContent = `${channels.length}/${MAX_TIMING_CHANNELS} recent signals (newest selected on top)`;
 
       const labelPad = 82;
       const plotW = Math.max(40, cssWidth - labelPad - 10);
