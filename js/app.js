@@ -550,6 +550,7 @@ function init() {
   dom.board.addEventListener(
     "wheel",
     (event) => {
+      if (event.ctrlKey || event.metaKey) return; // Allow normal browser Ctrl+scroll zoom
       event.preventDefault();
       const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
       applyZoom(uiState.zoom * factor, event.clientX, event.clientY);
