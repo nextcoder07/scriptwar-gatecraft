@@ -547,7 +547,7 @@ function init() {
   dom.btnZoomIn.addEventListener("click", () => applyZoom(uiState.zoom + ZOOM_BUTTON_STEP));
   dom.btnZoomOut.addEventListener("click", () => applyZoom(uiState.zoom - ZOOM_BUTTON_STEP));
   dom.btnZoomReset.addEventListener("click", resetZoom);
-  dom.boardWrap.addEventListener(
+  dom.board.addEventListener(
     "wheel",
     (event) => {
       event.preventDefault();
