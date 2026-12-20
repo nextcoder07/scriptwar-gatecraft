@@ -148,8 +148,15 @@ Built from two cross-coupled **NOR** pairs (`OR` + `NOT`):
 ```text
 scriptwar-gatecraft/
 ├── index.html          # Dark IDE layout: top toolbar, palette, 1000×600 SVG board, timing canvas & sim bar
-├── style.css           # Crisp dark-mode IDE theme with HIGH (green) / LOW (grey) signal styling
-├── app.js              # Complete Vanilla JS engine in 10 organized sections (zero dependencies)
+├── style.css           # Crisp dark-mode IDE theme with HIGH (green glow) / LOW (grey) signal styling
+├── js/
+│   ├── app.js          # Initialization and event coordination
+│   ├── circuit.js      # Gates, wires, circuit state, ID generation & presets
+│   ├── simulation.js   # Double-buffered tick-based simulation engine
+│   ├── renderer.js     # SVG rendering (gates, pins, wires, previews & getScreenCTM mapping)
+│   ├── history.js      # Bounded snapshot Undo/Redo stack
+│   ├── storage.js      # Strict JSON import/export validation & localStorage autosave
+│   └── timing.js       # DPR-aware Canvas live square-wave timing diagram
 ├── assets/
 │   └── screenshots/    # Screenshots placeholder
 ├── README.md
@@ -160,7 +167,7 @@ scriptwar-gatecraft/
 
 ## Run Locally
 
-Open `index.html` directly in any modern browser, **or** serve locally over HTTP:
+Serve over HTTP so browsers allow native ES module imports (`<script type="module">` is blocked over `file://`):
 
 ```bash
 # Option 1: Python 3
@@ -177,10 +184,10 @@ Then open **`http://127.0.0.1:4177`**.
 
 <br>
 
-- `node --check app.js` passed.
-- All 29 DOM element IDs queried in `app.js` verified against `index.html`.
+- `node --check` passed on all 7 ES modules under `js/`.
+- All 28 DOM element IDs queried in `js/app.js` verified against `index.html`.
 - Zero `innerHTML`, `document.write`, `eval(`, or external URLs/libraries.
-- Node VM simulation test suite passed (`ALL GATECRAFT SIMULATION, FEEDBACK, VALIDATION & OPTIONAL TESTS PASSED`):
+- Node ES-module simulation test suite passed (`ALL 7 GATECRAFT ES MODULE TESTS PASSED`):
   - Truth tables for `AND`, `OR`, `NOT`, `XOR`.
   - **Half Adder** preset: all 4 `(A, B)` states produce exact `(SUM, CARRY)`.
   - **SR-Latch** feedback circuit: Initial Hold (`Q=1, Q'=0`), Reset (`Q=0, Q'=1`), Hold-after-Reset (`Q=0, Q'=1`), Set (`Q=1, Q'=0`), Hold-after-Set (`Q=1, Q'=0`) — zero stack overflow.
@@ -214,7 +221,7 @@ Then open **`http://127.0.0.1:4177`**.
   - `nextWireValues` updates `w_6 = 1`. On Tick 3, `g_6 (Q)` flips to `0`, which propagates around `w_2 → g_3 → w_3 → g_4 (Q'=1)` over the next ticks without ever recursing.
 
 ```js
-// app.js — stepSimulation() Phases 1–4
+// js/simulation.js — stepSimulation() Phases 1–4
 const prevWireValues = new Map();
 for (const [wireId, wire] of circuit.wires) {
   prevWireValues.set(wireId, wire.value ? 1 : 0);
@@ -246,10 +253,14 @@ for (const [wireId, wire] of circuit.wires) {
 `deleteGate(gateId)` removes the gate from `circuit.gates`, deletes every wire in `circuit.wires` where `wire.from === gateId || wire.to === gateId`, clears `uiState.selectedGateId`, `uiState.selectedWireId`, `uiState.wiringFrom` (plus `clearPreviewWire()`), removes its `timingHistory` entry, saves to `localStorage`, and re-renders the SVG board, inspector, and timing diagram. After importing JSON, `applyCircuitData()` calls `recalculateNextIds()` to scan all imported IDs and advance `circuit.nextGateId` / `circuit.nextWireId` past the highest numeric suffix — and `generateGateId()` loops `while (circuit.gates.has(id))` as a second guarantee against collisions.
 
 ```js
-// app.js — deleteGate() removes gate, all attached wires, selection, preview & trace
+// js/app.js & js/circuit.js — deleteGate() / removeGateRecord() cleans up gate, wires, selection, preview & trace
 circuit.gates.delete(gateId);
 for (const [wireId, wire] of circuit.wires) {
   if (wire.from === gateId || wire.to === gateId) {
+    if (wire.from === gateId) {
+      const target = circuit.gates.get(wire.to);
+      if (target && wire.toPin in target.inputs) target.inputs[wire.toPin] = 0;
+    }
     circuit.wires.delete(wireId);
     removedWires += 1;
     if (uiState.selectedWireId === wireId) uiState.selectedWireId = null;
@@ -258,11 +269,11 @@ for (const [wireId, wire] of circuit.wires) {
 if (uiState.selectedGateId === gateId) uiState.selectedGateId = null;
 if (uiState.wiringFrom && uiState.wiringFrom.gateId === gateId) {
   uiState.wiringFrom = null;
-  clearPreviewWire();
+  cancelledWiring = true; // triggers renderer.clearPreviewWire()
 }
-timingHistory.delete(gateId);
+timing.deleteGate(gateId);
 
-// app.js — collision-safe ID generation after JSON import
+// js/circuit.js — collision-safe ID generation after JSON import
 function recalculateNextIds() {
   let maxGate = 0;
   for (const id of circuit.gates.keys()) {
