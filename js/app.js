@@ -27,10 +27,17 @@ import {
 import { createTimingDiagram } from "./timing.js";
 
 const dom = {
+  boardWrap: document.getElementById("board-wrap"),
   board: document.getElementById("board"),
   wiresLayer: document.getElementById("wires-layer"),
   previewLayer: document.getElementById("preview-layer"),
   gatesLayer: document.getElementById("gates-layer"),
+  palettePanel: document.getElementById("palette-panel"),
+  btnTogglePalette: document.getElementById("btn-toggle-palette"),
+  btnZoomOut: document.getElementById("btn-zoom-out"),
+  btnZoomIn: document.getElementById("btn-zoom-in"),
+  btnZoomReset: document.getElementById("btn-zoom-reset"),
+  zoomLabel: document.getElementById("zoom-label"),
   btnNew: document.getElementById("btn-new"),
   btnUndo: document.getElementById("btn-undo"),
   btnRedo: document.getElementById("btn-redo"),
@@ -464,10 +471,91 @@ function handleBoardPointerUp(event) {
   }
 }
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.5;
+const ZOOM_BUTTON_STEP = 0.2;
+
+function applyZoom(nextZoom, anchorClientX = null, anchorClientY = null) {
+  const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(nextZoom.toFixed(2))));
+  const oldW = 1000 / uiState.zoom;
+  const oldH = 600 / uiState.zoom;
+  const newW = 1000 / clampedZoom;
+  const newH = 600 / clampedZoom;
+
+  let nextX;
+  let nextY;
+  if (anchorClientX !== null && anchorClientY !== null) {
+    const pt = clientToSvgPoint(dom.board, anchorClientX, anchorClientY);
+    const rx = (pt.x - uiState.viewX) / oldW;
+    const ry = (pt.y - uiState.viewY) / oldH;
+    nextX = pt.x - rx * newW;
+    nextY = pt.y - ry * newH;
+  } else {
+    const centerX = uiState.viewX + oldW / 2;
+    const centerY = uiState.viewY + oldH / 2;
+    nextX = centerX - newW / 2;
+    nextY = centerY - newH / 2;
+  }
+
+  // Keep workspace comfortably centered/bounded
+  if (clampedZoom <= 1) {
+    nextX = (1000 - newW) / 2;
+    nextY = (600 - newH) / 2;
+  } else {
+    nextX = Math.min(1000 - newW, Math.max(0, nextX));
+    nextY = Math.min(600 - newH, Math.max(0, nextY));
+  }
+
+  uiState.zoom = clampedZoom;
+  uiState.viewX = nextX;
+  uiState.viewY = nextY;
+
+  dom.board.setAttribute("viewBox", `${nextX.toFixed(1)} ${nextY.toFixed(1)} ${newW.toFixed(1)} ${newH.toFixed(1)}`);
+  dom.zoomLabel.textContent = `${Math.round(clampedZoom * 100)}%`;
+  dom.btnZoomOut.disabled = clampedZoom <= MIN_ZOOM;
+  dom.btnZoomIn.disabled = clampedZoom >= MAX_ZOOM;
+}
+
+function resetZoom() {
+  uiState.zoom = 1;
+  uiState.viewX = 0;
+  uiState.viewY = 0;
+  dom.board.setAttribute("viewBox", "0 0 1000 600");
+  dom.zoomLabel.textContent = "100%";
+  dom.btnZoomOut.disabled = false;
+  dom.btnZoomIn.disabled = false;
+}
+
+function closePaletteDrawer() {
+  dom.palettePanel.classList.remove("is-open");
+  dom.btnTogglePalette.setAttribute("aria-expanded", "false");
+}
+
 function init() {
-  document.querySelectorAll("[data-add-type]").forEach((btn) => {
-    btn.addEventListener("click", () => addGateFromPalette(btn.dataset.addType));
+  dom.btnTogglePalette.addEventListener("click", () => {
+    const open = dom.palettePanel.classList.toggle("is-open");
+    dom.btnTogglePalette.setAttribute("aria-expanded", String(open));
   });
+
+  document.querySelectorAll("[data-add-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      addGateFromPalette(btn.dataset.addType);
+      closePaletteDrawer();
+    });
+  });
+
+  dom.btnZoomIn.addEventListener("click", () => applyZoom(uiState.zoom + ZOOM_BUTTON_STEP));
+  dom.btnZoomOut.addEventListener("click", () => applyZoom(uiState.zoom - ZOOM_BUTTON_STEP));
+  dom.btnZoomReset.addEventListener("click", resetZoom);
+  dom.boardWrap.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+      applyZoom(uiState.zoom * factor, event.clientX, event.clientY);
+    },
+    { passive: false }
+  );
 
   dom.btnNew.addEventListener("click", clearCircuit);
   dom.btnUndo.addEventListener("click", performUndo);
@@ -523,9 +611,11 @@ function init() {
 
   dom.btnPresetHalfAdder.addEventListener("click", () => {
     loadPreset(getHalfAdderPreset(), "Loaded Half Adder preset. Click A / B and press Play or Single-Step.");
+    closePaletteDrawer();
   });
   dom.btnPresetSrLatch.addEventListener("click", () => {
     loadPreset(getSrLatchPreset(), "Loaded SR-Latch preset (feedback-safe NOR pairs). Press Play or Single-Step!");
+    closePaletteDrawer();
   });
 
   dom.btnDeleteSelected.addEventListener("click", deleteSelected);

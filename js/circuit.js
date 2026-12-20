@@ -35,7 +35,10 @@ export const uiState = {
   simTick: 0,
   isRunning: false,
   tickHz: 4,
-  timerId: null
+  timerId: null,
+  zoom: 1,
+  viewX: 0,
+  viewY: 0
 };
 
 export function snap(value) {
