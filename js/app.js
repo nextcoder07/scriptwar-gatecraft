@@ -42,8 +42,6 @@ const dom = {
   btnNew: document.getElementById("btn-new"),
   btnUndo: document.getElementById("btn-undo"),
   btnRedo: document.getElementById("btn-redo"),
-  btnSave: document.getElementById("btn-save"),
-  btnLoad: document.getElementById("btn-load"),
   btnExport: document.getElementById("btn-export"),
   btnImport: document.getElementById("btn-import"),
   importFile: document.getElementById("import-file"),
@@ -569,26 +567,6 @@ function init() {
   dom.btnNew.addEventListener("click", clearCircuit);
   dom.btnUndo.addEventListener("click", performUndo);
   dom.btnRedo.addEventListener("click", performRedo);
-
-  dom.btnSave.addEventListener("click", () => {
-    const res = saveCircuitToStorage();
-    setStatus(res.ok ? "Circuit saved to localStorage." : `Save failed: ${res.error}`, res.ok ? "ok" : "error");
-  });
-
-  dom.btnLoad.addEventListener("click", () => {
-    const res = loadCircuitFromStorage();
-    if (!res.ok) {
-      setStatus(res.empty ? "No saved circuit found in localStorage." : `Saved circuit invalid: ${res.error}`, res.empty ? "normal" : "error");
-      return;
-    }
-    applyCircuitData(res.data);
-    renderer.clearPreviewWire();
-    timing.clear();
-    history.clear();
-    updateUndoRedoButtons();
-    refreshView();
-    setStatus("Circuit loaded from localStorage.", "ok");
-  });
 
   dom.btnExport.addEventListener("click", () => {
     downloadCircuitJson();

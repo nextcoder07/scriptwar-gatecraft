@@ -185,7 +185,7 @@ Then open **`http://127.0.0.1:4177`**.
 <br>
 
 - `node --check` passed on all 7 ES modules under `js/`.
-- All 35 DOM element IDs queried in `js/app.js` verified against `index.html`.
+- All 33 DOM element IDs queried in `js/app.js` verified against `index.html`.
 - Zero `innerHTML`, `document.write`, `eval(`, or external URLs/libraries.
 - Node ES-module simulation test suite passed (`ALL 7 GATECRAFT ES MODULE TESTS PASSED`):
   - Truth tables for `AND`, `OR`, `NOT`, `XOR`.
